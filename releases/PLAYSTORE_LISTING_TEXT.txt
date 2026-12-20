@@ -1,0 +1,36 @@
+================================================================
+PAKET RILIS GOOGLE PLAY STORE — AMBILATK-SKADA v1.0
+================================================================
+
+1. NAMA APLIKASI (maks. 30 karakter):
+AmbilATK-Skada
+
+2. DESKRIPSI SINGKAT (maks. 80 karakter):
+Aplikasi pengajuan, persetujuan, stok & laporan PDF ATK Sarpras SMKN 2 Makassar.
+
+3. DESKRIPSI LENGKAP:
+AmbilATK-Skada adalah aplikasi resmi pengelolaan dan pengajuan Alat Tulis Kantor (ATK) untuk Guru, Staf, dan Bidang Sarana & Prasarana (Sarpras) UPT SMK Negeri 2 Makassar.
+
+FITUR UTAMA:
+• Alur Khusus Guru: Langsung masuk ke katalog Order ATK, cari & filter bahan sesuai kategori, ajukan permintaan (antar ke ruangan atau ambil sendiri di TU), pantau kuota bulanan (maks. 3x/bulan), dan edit order dalam 15 menit.
+• Alur Khusus Admin Sarpras: Langsung masuk ke antrean Approve Order, setujui atau tolak permintaan dengan pengurangan stok otomatis, catat barang masuk (dengan foto bukti & input suara), serta kelola data & peran pengguna (Admin / Guru).
+• Laporan Resmi Cetak PDF (A4 Vertikal): Rekap orderan, barang masuk, stok menipis/habis, dan stok terkini per rentang tanggal lengkap dengan Kop Surat resmi UPT SMK Negeri 2 Makassar.
+• Sinkronisasi Firebase: Mendukung sinkronisasi data real-time antar perangkat melalui Firebase Realtime Database dengan penyimpanan lokal otomatis saat offline.
+
+4. CATATAN RILIS (What's new in v1.0):
+Rilis perdana AmbilATK-Skada v1.0:
+- Tampilan modern dan nyaman di mata untuk Guru & Admin Sarpras SMKN 2 Makassar.
+- Data inventaris ATK terkini (134 jenis bahan).
+- Cetak laporan resmi PDF A4 vertikal dengan Kop Surat sekolah.
+- Sinkronisasi Firebase Realtime Database & pengaturan peran Admin/Guru.
+
+5. PENGATURAN PLAY CONSOLE:
+- Package ID      : id.sch.smkn2mks.ambilatk
+- Version Code    : 10
+- Version Name    : 1.0
+- Target SDK      : 35 (Android 15)
+- Kategori        : Produktivitas (Productivity) / Pendidikan (Education)
+- Gratis/Berbayar : Gratis (Free), Tanpa Iklan (No Ads)
+- Email Kontak    : smkn2mks@yahoo.co.id
+- Privacy Policy  : Upload file PRIVACY_POLICY.html (Netlify/GitHub Pages/web sekolah) lalu masukkan URL-nya.
+- Data Safety     : Data hanya untuk operasional internal sekolah, tidak dibagikan ke pihak ketiga, tidak ada iklan.
