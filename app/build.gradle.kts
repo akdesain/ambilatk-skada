@@ -4,14 +4,14 @@ plugins {
 
 android {
     namespace = "id.sch.smkn2mks.ambilatk"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "id.sch.smkn2mks.ambilatk"
         minSdk = 24
-        targetSdk = 35
-        versionCode = 10
-        versionName = "1.0"
+        targetSdk = 36
+        versionCode = 11
+        versionName = "1.0.1"
     }
 
     signingConfigs {
