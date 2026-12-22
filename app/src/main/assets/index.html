@@ -471,15 +471,33 @@ nav button.on{background:var(--sky);color:var(--blue)}
 
 #printArea{display:none}
 @media print{
-  @page{size:A4 portrait;margin:14mm 12mm}
+  @page{size:A4 portrait;margin:13mm 12mm}
+  *{-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
   html,body{height:auto!important;overflow:visible!important;background:#fff!important;color:#000!important}
   #splash,#login,#app,#overlay,#toast,#fileInput{display:none!important}
   #printArea{display:block!important;font-family:"Segoe UI",Arial,sans-serif;color:#111;font-size:10pt;line-height:1.4}
-  .p-kop{text-align:center;margin-bottom:10px}
+  .p-kop{text-align:center;margin-bottom:8px}
   .p-kop-img{width:100%;max-width:100%;height:auto;display:block;margin:0 auto}
-  .p-kop .k1{font-size:10pt;font-weight:700;letter-spacing:.4px}
-  .p-kop .k2{font-size:13pt;font-weight:800;color:#0B4B8A;margin:2px 0}
-  .p-kop .k3{font-size:9pt;color:#444}
+  .p-stat-page{page-break-after:always}
+  .p-stat-head{text-align:center;margin:8px 0 12px}
+  .p-stat-head h2{margin:0;font-size:13.5pt;color:#0B4B8A;font-weight:800;letter-spacing:.2px}
+  .p-stat-head p{margin:3px 0 0;font-size:9.2pt;color:#475569}
+  .p-stat-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px}
+  .p-skpi{border-radius:10px;padding:10px 12px;border:1px solid #D5E6F7;background:#EFF7FF}
+  .p-skpi.g{border-color:#C3EAD9;background:#EDFBF4}
+  .p-skpi.y{border-color:#F8DF9D;background:#FFFBEB}
+  .p-skpi span{display:block;font-size:8.3pt;color:#475569;font-weight:600}
+  .p-skpi b{display:block;font-size:14pt;color:#0B4B8A;margin-top:2px}
+  .p-skpi.g b{color:#0E7A56}
+  .p-skpi.y b{color:#B45309}
+  .p-stat-grid{display:grid;grid-template-columns:46% 54%;gap:10px;margin-bottom:12px;align-items:stretch}
+  .p-card{border:1px solid #D7E4F1;border-radius:10px;padding:10px 12px;background:#fff}
+  .p-card h3{margin:0 0 8px;font-size:9.8pt;color:#0B4B8A;font-weight:800}
+  .p-leg{width:100%;border-collapse:collapse;font-size:8.6pt}
+  .p-leg th{text-align:left;font-size:7.8pt;color:#64748B;border-bottom:1px solid #E2ECF5;padding:0 4px 5px}
+  .p-leg td{padding:5px 4px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+  .p-leg tr:last-child td{border-bottom:0}
+  .p-pct{display:inline-block;min-width:40px;text-align:center;color:#fff;font-weight:800;font-size:7.8pt;padding:2px 6px;border-radius:6px}
   .p-title{text-align:center;margin:10px 0 12px}
   .p-title h2{margin:0;font-size:12pt;text-transform:uppercase;letter-spacing:.3px}
   .p-title p{margin:3px 0 0;font-size:9.5pt;color:#333}
@@ -1729,7 +1747,7 @@ function renderProfile(){
     `}
 
     <button class="logout" id="doLogout">Logout</button>
-    <div style="text-align:center;color:var(--cap);font-size:11px;margin-top:12px">AmbilATK-Skada v1.0.3 • Aan Kurniawan, S.Pd., M.Ars.</div>
+    <div style="text-align:center;color:var(--cap);font-size:11px;margin-top:12px">AmbilATK-Skada v1.0.4 • Aan Kurniawan, S.Pd., M.Ars.</div>
   `;
 
   const um = $('uManage'); if (um) um.onclick = () => page('Manage');
@@ -1987,11 +2005,172 @@ const fmtDateID = str => {
 let rep = {
   from: (() => { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-01`; })(),
   to: toDateStr(Date.now()),
+  incStats: true,
   incOrders: true,
   incIncoming: true,
   incStock: true,
   incLow: true
 };
+
+function statGroup(name){
+  const n = String(name || '').toLowerCase();
+  if (/kertas|hvs|folio|sertifikat/.test(n)) return 'Kertas (HVS/Folio)';
+  if (/tinta|toner|cartridge|printer/.test(n)) return 'Tinta Printer';
+  if (/spidol|pulpen|pensil|penghapus|marker|tipex|mistar/.test(n)) return 'Alat Tulis';
+  if (/map|box file|ordner|binder|id card|gantungan|plastik jilid/.test(n)) return 'Map / ID Card';
+  if (/amplop|buku|daftar hadir/.test(n)) return 'Amplop & Buku';
+  if (/stapler|gunting|cutter|klip|clip|lem|solasi|pelubang/.test(n)) return 'Perlengkapan Meja';
+  if (/sapu|pel|tisu|tissue|pembersih|kemoceng|sikat|keset|gayung|nyamuk|pengharum|lap kain/.test(n)) return 'Kebersihan';
+  return 'Baterai & Lainnya';
+}
+
+function buildStatsPageHTML(approvedOrd, allOrders, periodText){
+  const colors = ['#EF5350','#FB8C00','#FBC02D','#8BC34A','#26A69A','#29B6F6','#7E57C2','#78909C'];
+  const byGroup = {};
+  const usedCodes = new Set();
+  const takers = new Set();
+  let totalOut = 0;
+
+  approvedOrd.forEach(o => {
+    if (o.teacher) takers.add(o.teacher.trim());
+    o.items.forEach(it => {
+      const x = item(it.code);
+      const g = statGroup(x ? x.name : it.code);
+      byGroup[g] = (byGroup[g] || 0) + it.qty;
+      usedCodes.add(it.code);
+      totalOut += it.qty;
+    });
+  });
+
+  const sorted = Object.entries(byGroup).sort((a,b) => b[1] - a[1]);
+  const top = sorted.slice(0, 6);
+  if (sorted.length > 6){
+    const rest = sorted.slice(6).reduce((s, e) => s + e[1], 0);
+    top.push(['Lainnya', rest]);
+  }
+
+  // Build SVG Pie / Donut chart
+  let pieSvg = '';
+  if (totalOut <= 0){
+    pieSvg = `<svg viewBox="0 0 220 220" style="width:100%;max-width:205px;display:block;margin:8px auto">
+      <circle cx="110" cy="110" r="82" fill="#EAF2FB" stroke="#CBDCEB" stroke-width="2"/>
+      <text x="110" y="114" text-anchor="middle" font-size="12" fill="#64748B" font-weight="700">Belum ada data</text>
+    </svg>`;
+  } else {
+    let acc = -Math.PI / 2;
+    const cx = 110, cy = 110, r = 84;
+    const slices = top.map(([lbl, val], idx) => {
+      const frac = val / totalOut;
+      const col = colors[idx % colors.length];
+      if (frac >= 0.999){
+        return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${col}" stroke="#fff" stroke-width="2"/>`;
+      }
+      const a1 = acc;
+      const a2 = acc + frac * Math.PI * 2;
+      acc = a2;
+      const x1 = cx + r * Math.cos(a1), y1 = cy + r * Math.sin(a1);
+      const x2 = cx + r * Math.cos(a2), y2 = cy + r * Math.sin(a2);
+      const large = frac > 0.5 ? 1 : 0;
+      const mid = (a1 + a2) / 2;
+      const lx = cx + (r * 0.64) * Math.cos(mid), ly = cy + (r * 0.64) * Math.sin(mid);
+      const pctStr = (frac * 100).toFixed(1).replace('.', ',') + '%';
+      return `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 ${large},1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${col}" stroke="#fff" stroke-width="2"/>`
+        + (frac >= 0.08 ? `<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="9.5" font-weight="800" fill="#fff">${pctStr}</text>` : '');
+    }).join('');
+    pieSvg = `<svg viewBox="0 0 220 220" style="width:100%;max-width:205px;display:block;margin:6px auto">
+      ${slices}
+      <circle cx="${cx}" cy="${cy}" r="34" fill="#fff"/>
+      <text x="${cx}" y="${cy - 3}" text-anchor="middle" font-size="15" font-weight="800" fill="#0B4B8A">${totalOut.toLocaleString('id-ID')}</text>
+      <text x="${cx}" y="${cy + 12}" text-anchor="middle" font-size="8.5" font-weight="700" fill="#64748B">Total Item</text>
+    </svg>`;
+  }
+
+  const legRows = top.length ? top.map(([lbl, val], idx) => {
+    const pct = totalOut ? (val * 100 / totalOut).toFixed(1).replace('.', ',') : '0,0';
+    const col = colors[idx % colors.length];
+    return `<tr>
+      <td><span class="p-pct" style="background:${col}">${pct}%</span></td>
+      <td style="font-weight:700;color:#102334">${esc(lbl)}</td>
+      <td style="text-align:right;font-weight:800;color:#0B4B8A;white-space:nowrap">${val.toLocaleString('id-ID')} Item</td>
+    </tr>`;
+  }).join('') : '<tr><td colspan="3" style="text-align:center;color:#64748B;padding:14px">Belum ada pengeluaran pada periode ini.</td></tr>';
+
+  // Build 6-month trend Bar Chart SVG
+  const refDate = rep.to ? new Date(rep.to + 'T12:00:00') : new Date();
+  const months = [];
+  const mNames = ['Jan','Feb','Mar','Apr','Mei','Jun','Jul','Agu','Sep','Okt','Nov','Des'];
+  for (let i = 5; i >= 0; i--){
+    const d = new Date(refDate.getFullYear(), refDate.getMonth() - i, 1);
+    const y = d.getFullYear(), m = d.getMonth();
+    const qty = allOrders
+      .filter(o => o.status === 'disetujui' && new Date(o.created).getFullYear() === y && new Date(o.created).getMonth() === m)
+      .reduce((s, o) => s + o.items.reduce((a, it) => a + it.qty, 0), 0);
+    months.push({label: `${mNames[m]} ${y}`, qty, active: i === 0});
+  }
+  const maxVal = Math.max(10, ...months.map(m => m.qty));
+  const stepMax = Math.ceil(maxVal / 4 / 10) * 10 * 4 || 40;
+  const chartW = 640, chartH = 195, padL = 44, padR = 16, padT = 30, padB = 30;
+  const plotW = chartW - padL - padR, plotH = chartH - padT - padB;
+
+  const gridLines = [0, 0.25, 0.5, 0.75, 1].map(f => {
+    const y = padT + plotH * (1 - f);
+    const v = Math.round(stepMax * f);
+    return `<line x1="${padL}" y1="${y.toFixed(1)}" x2="${chartW - padR}" y2="${y.toFixed(1)}" stroke="#E2ECF5" stroke-dasharray="3,3"/>
+            <text x="${padL - 8}" y="${(y + 3).toFixed(1)}" text-anchor="end" font-size="9.5" fill="#64748B">${v}</text>`;
+  }).join('');
+
+  const slot = plotW / months.length;
+  const barW = Math.min(56, slot * 0.56);
+  const bars = months.map((m, idx) => {
+    const bh = Math.max(m.qty > 0 ? 6 : 2, (m.qty / stepMax) * plotH);
+    const bx = padL + idx * slot + (slot - barW) / 2;
+    const by = padT + plotH - bh;
+    const fill = m.active ? '#0B4B8A' : '#5EB2F7';
+    const topLabel = m.active
+      ? `<rect x="${(bx + barW/2 - 34).toFixed(1)}" y="${(by - 23).toFixed(1)}" width="68" height="17" rx="8" fill="#0B4B8A"/>
+         <text x="${(bx + barW/2).toFixed(1)}" y="${(by - 11.5).toFixed(1)}" text-anchor="middle" font-size="9.5" font-weight="800" fill="#fff">${m.qty.toLocaleString('id-ID')} Item</text>`
+      : `<text x="${(bx + barW/2).toFixed(1)}" y="${(by - 6).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="800" fill="#1E293B">${m.qty.toLocaleString('id-ID')}</text>`;
+    return `<rect x="${bx.toFixed(1)}" y="${by.toFixed(1)}" width="${barW.toFixed(1)}" height="${bh.toFixed(1)}" rx="6" fill="${fill}"/>
+            ${topLabel}
+            <text x="${(bx + barW/2).toFixed(1)}" y="${chartH - 10}" text-anchor="middle" font-size="10" font-weight="${m.active ? '800' : '600'}" fill="${m.active ? '#0B4B8A' : '#475569'}">${m.label}</text>`;
+  }).join('');
+
+  return `
+    <div class="p-stat-page">
+      <div class="p-kop">
+        <img src="kop_smkn2.png" class="p-kop-img" alt="Kop Surat SMK Negeri 2 Makassar">
+      </div>
+      <div class="p-stat-head">
+        <h2>STATISTIK PENGELUARAN BARANG ATK</h2>
+        <p>Analisis Penggunaan Bahan ATK Sarpras SMKN 2 Makassar &nbsp;|&nbsp; Periode: <b>${periodText}</b></p>
+      </div>
+      <div class="p-stat-kpis">
+        <div class="p-skpi"><span>Total Barang Keluar</span><b>${totalOut.toLocaleString('id-ID')} Item</b></div>
+        <div class="p-skpi g"><span>Total Jenis Barang</span><b>${usedCodes.size} Jenis</b></div>
+        <div class="p-skpi y"><span>Total Penerima</span><b>${takers.size} Guru / Unit</b></div>
+      </div>
+      <div class="p-stat-grid">
+        <div class="p-card">
+          <h3>Distribusi Pengeluaran Barang ATK</h3>
+          ${pieSvg}
+        </div>
+        <div class="p-card">
+          <h3>Rincian Persentase &amp; Jumlah</h3>
+          <table class="p-leg">
+            <thead><tr><th>%</th><th>Kelompok ATK</th><th style="text-align:right">Jumlah</th></tr></thead>
+            <tbody>${legRows}</tbody>
+          </table>
+        </div>
+      </div>
+      <div class="p-card">
+        <h3>Tren Pengeluaran Barang ATK (6 Bulan Terakhir)</h3>
+        <svg viewBox="0 0 ${chartW} ${chartH}" style="width:100%;height:auto;display:block">
+          ${gridLines}
+          ${bars}
+        </svg>
+      </div>
+    </div>`;
+}
 
 function renderReport(){
   const fromTs = rep.from ? new Date(rep.from + 'T00:00:00').getTime() : 0;
@@ -2024,6 +2203,7 @@ function renderReport(){
       </div>
       <label style="margin-top:12px">Isi Laporan PDF</label>
       <div class="chkrow">
+        <button class="chkpill ${rep.incStats ? 'on' : ''}" data-rc="incStats">Grafik Statistik (Hal. 1)</button>
         <button class="chkpill ${rep.incOrders ? 'on' : ''}" data-rc="incOrders">Rekap Orderan</button>
         <button class="chkpill ${rep.incIncoming ? 'on' : ''}" data-rc="incIncoming">Barang Masuk</button>
         <button class="chkpill ${rep.incStock ? 'on' : ''}" data-rc="incStock">Stok Bahan</button>
@@ -2164,7 +2344,10 @@ function renderReport(){
         </div>
       </div>`;
 
+    const statsPage = rep.incStats ? buildStatsPageHTML(approvedOrd, S.orders, periodText) : '';
+
     $('printArea').innerHTML = `
+      ${statsPage}
       <div class="p-cover">
         <div class="p-kop">
           <img src="kop_smkn2.png" class="p-kop-img" alt="Kop Surat SMK Negeri 2 Makassar">
