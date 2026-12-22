@@ -167,6 +167,22 @@ header .who{font-size:11.5px;opacity:.88;margin-top:2px;font-weight:500;white-sp
 }
 .hsync .dot{width:6px;height:6px;border-radius:50%;background:#69F0AE}
 .hsync.local .dot{background:#CFD8DC}
+.hbell{
+  position:relative;width:32px;height:32px;flex:0 0 32px;border-radius:10px;
+  border:1px solid rgba(255,255,255,.26);background:rgba(255,255,255,.15);
+  color:#fff;display:grid;place-items:center;
+}
+.hbell svg{width:16px;height:16px}
+.hbell-dot{
+  position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;
+  background:#FF5252;border:1.5px solid #0B4B8A;display:none;
+}
+.hbell-dot.show{display:block}
+.nitem{background:#FAFBFD;border:1px solid var(--line);border-radius:13px;padding:10px 12px;margin-top:8px}
+.nitem.unread{background:var(--sky);border-color:var(--sky-2)}
+.nitem b{display:block;font-size:13px;color:var(--ink)}
+.nitem p{margin:3px 0 0;font-size:12px;color:var(--mut);line-height:1.45}
+.nitem small{display:block;margin-top:4px;font-size:10.5px;color:var(--cap)}
 
 /* ===== MAIN SHELL ===== */
 main{flex:1 1 auto;display:flex;flex-direction:column;min-height:0;overflow:hidden}
@@ -571,6 +587,10 @@ nav button.on{background:var(--sky);color:var(--blue)}
         <div class="who" id="who"></div>
       </div>
       <div class="hsync local" id="headerSync"><span class="dot"></span><span id="headerSyncTxt">Lokal</span></div>
+      <button class="hbell" id="bellBtn" aria-label="Notifikasi">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span class="hbell-dot" id="bellDot"></span>
+      </button>
     </div>
   </header>
 
@@ -848,6 +868,7 @@ if (!S.orderFilter) S.orderFilter = 'menunggu';
 if (!S.manageFilter) S.manageFilter = 'semua';
 if (!S.stockFilter) S.stockFilter = 'semua';
 if (!S.sortBy) S.sortBy = 'kode';
+if (!Array.isArray(S.notifs)) S.notifs = [];
 
 let currentPage = 'Catalog';
 let fbOnline = false;
@@ -881,6 +902,89 @@ function updateSyncUI(){
     hs.className = 'hsync' + (isLive ? '' : ' local');
     hst.textContent = fbSyncing ? 'Sinkron…' : (isLive ? 'Online' : 'Lokal');
   }
+  const bd = $('bellDot');
+  if (bd){
+    const hasUnread = (S.notifs || []).some(n => n.unread);
+    bd.className = 'hbell-dot' + (hasUnread ? ' show' : '');
+  }
+}
+
+function pushNotif(title, body, rawId){
+  if (!Array.isArray(S.notifs)) S.notifs = [];
+  S.notifs.unshift({id: Date.now() + Math.random(), title, body, created: Date.now(), unread: true});
+  if (S.notifs.length > 25) S.notifs = S.notifs.slice(0, 25);
+  saveLocal();
+  updateSyncUI();
+  const nid = Math.abs(Math.floor(Number(rawId) || Date.now()) % 1000000) + 100;
+  if (window.AndroidBridge && AndroidBridge.showNotification){
+    AndroidBridge.showNotification(title, body, nid);
+  }
+  if (!document.hidden) toast(title + ' — ' + body);
+}
+
+function itemSummary(orderItems){
+  return (orderItems || []).map(it => {
+    const x = item(it.code);
+    const nm = x ? x.name.replace(/Isi:.*$/i,'').trim() : it.code;
+    return `${nm} ×${it.qty}`;
+  }).join(', ');
+}
+
+function checkCloudNotifs(prevOrders, prevIncoming, newOrders, newIncoming){
+  if (!S.session) return;
+  const admin = isAdmin();
+  const prevOrdMap = new Map((prevOrders || []).map(o => [String(o.id), o]));
+  const maxPrevIn = (prevIncoming || []).reduce((mx, m) => Math.max(mx, Number(m.created) || 0), 0);
+
+  if (admin){
+    (newOrders || []).forEach(o => {
+      if (o.status === 'menunggu' && !prevOrdMap.has(String(o.id))){
+        const dest = o.delivery === 'antar' ? ('Antar: ' + o.location) : 'Ambil di TU';
+        pushNotif('Order ATK Baru Masuk 🔔', `${o.teacher} memesan ${itemSummary(o.items)} (${dest})`, o.id);
+      }
+    });
+    (newIncoming || []).forEach(m => {
+      if ((Number(m.created) || 0) > maxPrevIn){
+        const x = item(m.code);
+        pushNotif('Barang Masuk Tercatat 📦', `${x ? x.name : m.code} (+${m.qty} ${x ? x.unit : ''}) masuk ke stok Sarpras.`, m.created);
+      }
+    });
+  } else {
+    const myName = S.session.name.toLowerCase();
+    (newOrders || []).forEach(o => {
+      if (String(o.teacher || '').toLowerCase() !== myName) return;
+      const old = prevOrdMap.get(String(o.id));
+      const oldStatus = old ? old.status : 'menunggu';
+      if (oldStatus !== o.status){
+        if (o.status === 'disetujui'){
+          pushNotif('Order ATK Disetujui ✅', `Permintaan ${itemSummary(o.items)} Anda telah diterima Admin Sarpras.`, o.id);
+        } else if (o.status === 'ditolak'){
+          pushNotif('Order ATK Ditolak ❌', `Permintaan ${itemSummary(o.items)} Anda ditolak oleh Admin Sarpras.`, o.id);
+        }
+      }
+    });
+  }
+}
+
+function openNotifSheet(){
+  (S.notifs || []).forEach(n => n.unread = false);
+  saveLocal();
+  updateSyncUI();
+  const list = (S.notifs || []).length
+    ? S.notifs.map(n => `<div class="nitem"><b>${esc(n.title)}</b><p>${esc(n.body)}</p><small>${fmtTime(n.created)}</small></div>`).join('')
+    : '<div class="empty" style="padding:22px 10px">Belum ada notifikasi baru.<br>Notifikasi otomatis muncul saat ada order masuk, disetujui/ditolak, atau barang masuk.</div>';
+  openSheet(`
+    <h2>Notifikasi</h2>
+    <p class="sdesc">Pemberitahuan real-time langsung ke HP Anda.</p>
+    <div style="margin-top:8px">${list}</div>
+    <button class="fb-btn" id="btnTestNotif" style="margin-top:14px">🔔 Tes Notifikasi ke HP</button>
+    <button class="ghost" onclick="closeSheet()">Tutup</button>
+  `);
+  $('btnTestNotif').onclick = () => {
+    if (window.AndroidBridge && AndroidBridge.requestNotifPermission) AndroidBridge.requestNotifPermission();
+    pushNotif('Notifikasi AmbilATK-Skada Aktif 🔔', 'Pemberitahuan order, persetujuan, dan barang masuk siap diterima di HP ini.', Date.now());
+    closeSheet();
+  };
 }
 
 async function fbPush(){
@@ -931,6 +1035,9 @@ async function fbPull(silent){
       return true;
     }
     if (!S.cloudSynced || (data.updatedAt && data.updatedAt > (S.updatedAt || 0))) {
+      const wasSynced = !!S.cloudSynced;
+      const prevOrders = (S.orders || []).slice();
+      const prevIncoming = (S.incoming || []).slice();
       if (Array.isArray(data.items) && data.items.length) S.items = data.items;
       if (Array.isArray(data.teachers) && data.teachers.length) S.teachers = data.teachers;
       if (Array.isArray(data.orders)) S.orders = data.orders;
@@ -938,6 +1045,7 @@ async function fbPull(silent){
       S.updatedAt = data.updatedAt || Date.now();
       S.cloudSynced = true;
       saveLocal();
+      if (wasSynced) checkCloudNotifs(prevOrders, prevIncoming, S.orders, S.incoming);
       if (S.session) renderCurrent();
     } else {
       S.cloudSynced = true;
@@ -1747,7 +1855,7 @@ function renderProfile(){
     `}
 
     <button class="logout" id="doLogout">Logout</button>
-    <div style="text-align:center;color:var(--cap);font-size:11px;margin-top:12px">AmbilATK-Skada v1.0.5 • Aan Kurniawan, S.Pd., M.Ars.</div>
+    <div style="text-align:center;color:var(--cap);font-size:11px;margin-top:12px">AmbilATK-Skada v1.0.6 • Aan Kurniawan, S.Pd., M.Ars.</div>
   `;
 
   const um = $('uManage'); if (um) um.onclick = () => page('Manage');
@@ -2458,11 +2566,12 @@ $('loginPass').onkeydown = e => { if (e.key === 'Enter') submitLogin(); };
 $('doLogin').onclick = submitLogin;
 $('headerBack').onclick = () => page('Profile');
 $('headerSync').onclick = () => { if (isAdmin()) openFirebaseConfig(); else if (fbEndpoint()) fbPull(false); };
+$('bellBtn').onclick = openNotifSheet;
 
-// Auto-sync Firebase Cloud saat buka, kembali ke aplikasi, & berkala tiap 8 detik
+// Auto-sync Firebase Cloud saat buka, kembali ke aplikasi, & berkala tiap 6 detik
 fbPull(true);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && fbEndpoint()) fbPull(true); });
-setInterval(() => { if (fbEndpoint() && !document.hidden) fbPull(true); }, 8000);
+setInterval(() => { if (fbEndpoint()) fbPull(true); }, 6000);
 
 setTimeout(() => {
   $('splash').className = 'hide';

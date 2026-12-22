@@ -1,9 +1,16 @@
 package id.sch.smkn2mks.ambilatk;
 
+import android.Manifest;
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 import android.print.PrintAttributes;
 import android.print.PrintDocumentAdapter;
@@ -21,6 +28,8 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
     private static final int REQ_FILE = 1001;
     private static final int REQ_SPEECH = 1002;
+    private static final int REQ_NOTIF = 1003;
+    private static final String CHANNEL_ID = "ambilatk_skada_notif";
 
     private WebView webView;
     private ValueCallback<Uri[]> fileCallback;
@@ -28,6 +37,9 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        createNotifChannel();
+        ensureNotifPermission();
+
         webView = new WebView(this);
         WebSettings ws = webView.getSettings();
         ws.setJavaScriptEnabled(true);
@@ -59,6 +71,68 @@ public class MainActivity extends Activity {
         webView.addJavascriptInterface(new Bridge(), "AndroidBridge");
         setContentView(webView);
         webView.loadUrl("file:///android_asset/index.html");
+    }
+
+    private void createNotifChannel() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel ch = new NotificationChannel(
+                    CHANNEL_ID,
+                    "Notifikasi AmbilATK-Skada",
+                    NotificationManager.IMPORTANCE_HIGH
+            );
+            ch.setDescription("Notifikasi order ATK masuk, persetujuan/penolakan guru, dan barang masuk.");
+            ch.enableVibration(true);
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null) {
+                nm.createNotificationChannel(ch);
+            }
+        }
+    }
+
+    private void ensureNotifPermission() {
+        if (Build.VERSION.SDK_INT >= 33) {
+            if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIF);
+            }
+        }
+    }
+
+    private void postSystemNotification(String title, String body, int id) {
+        try {
+            if (Build.VERSION.SDK_INT >= 33 &&
+                    checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+            NotificationManager nm = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+
+            Intent intent = new Intent(this, MainActivity.class);
+            intent.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                flags |= PendingIntent.FLAG_IMMUTABLE;
+            }
+            PendingIntent pi = PendingIntent.getActivity(this, id, intent, flags);
+
+            Notification.Builder b = (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O)
+                    ? new Notification.Builder(this, CHANNEL_ID)
+                    : new Notification.Builder(this);
+
+            b.setSmallIcon(R.mipmap.ic_launcher)
+             .setContentTitle(title != null ? title : "AmbilATK-Skada")
+             .setContentText(body != null ? body : "")
+             .setStyle(new Notification.BigTextStyle().bigText(body != null ? body : ""))
+             .setAutoCancel(true)
+             .setContentIntent(pi);
+
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) {
+                b.setPriority(Notification.PRIORITY_HIGH);
+                b.setDefaults(Notification.DEFAULT_ALL);
+            }
+
+            nm.notify(id, b.build());
+        } catch (Exception ignored) {
+        }
     }
 
     private class Bridge {
@@ -94,6 +168,16 @@ public class MainActivity extends Activity {
                     Toast.makeText(MainActivity.this, "Gagal membuka cetak PDF: " + e.getMessage(), Toast.LENGTH_SHORT).show();
                 }
             });
+        }
+
+        @JavascriptInterface
+        public void showNotification(final String title, final String body, final int id) {
+            runOnUiThread(() -> postSystemNotification(title, body, id));
+        }
+
+        @JavascriptInterface
+        public void requestNotifPermission() {
+            runOnUiThread(() -> ensureNotifPermission());
         }
     }
 
