@@ -376,6 +376,9 @@ nav button.on{background:var(--sky);color:var(--blue)}
 .smallbtn svg{width:14px;height:14px}
 .smallbtn.danger{color:var(--red)}
 .smallbtn.locked{background:var(--amber-bg);color:var(--amber);border-color:var(--amber-line)}
+.smallbtn.star{color:#C9A227}
+.smallbtn.star.on{background:#FEF3C7;border-color:#F59E0B;color:#B45309}
+.kbadge{display:inline-flex;align-items:center;gap:2px;font-size:9.5px;font-weight:800;color:#B45309;background:#FEF3C7;border:1px solid #FDE68A;padding:1px 6px;border-radius:99px;margin-left:5px;vertical-align:middle}
 
 /* Barang Masuk (Full Page) */
 .photoup{
@@ -489,9 +492,15 @@ nav button.on{background:var(--sky);color:var(--blue)}
   .p-tbl{width:100%;border-collapse:collapse;font-size:8.8pt;margin-bottom:6px}
   .p-tbl th,.p-tbl td{border:1px solid #B8C7D6;padding:5px 6px;text-align:left;vertical-align:top}
   .p-tbl th{background:#EAF2FB;color:#0B4B8A;font-weight:700}
-  .p-sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:24px;page-break-inside:avoid;font-size:9.5pt}
+  .p-sign{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-top:22px;page-break-inside:avoid;font-size:9.5pt}
   .p-sign div{text-align:center}
-  .p-sign .sp{height:58px}
+  .p-sign .sp{height:56px}
+  .p-cover{page-break-after:always;padding-top:2px}
+  .p-cover-title{text-align:center;margin:14px 0 16px}
+  .p-cover-title h2{margin:0;font-size:12.5pt;color:#0B4B8A;text-transform:uppercase;letter-spacing:.3px}
+  .p-cover-title p{margin:3px 0 0;font-size:9.5pt;color:#444}
+  .p-cover p.body{text-align:justify;margin:0 0 10px;font-size:10.3pt;line-height:1.58;text-indent:24px}
+  .p-cover p.salam{margin:0 0 10px;font-size:10.3pt;line-height:1.55;font-weight:600}
 }
 </style>
 </head>
@@ -528,7 +537,6 @@ nav button.on{background:var(--sky);color:var(--blue)}
       <button class="primary" id="doLogin">Masuk</button>
     </div>
     <div class="fb-badge local" id="loginFbBadge"><span class="fb-dot"></span><span id="loginFbText">Mode Lokal</span></div>
-    <div class="demo-note">Guru: <b>guru123</b> • Admin: <b>admin123</b></div>
   </div>
 </section>
 
@@ -600,6 +608,7 @@ const EYE_OFF = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stro
 const ICO_LOCK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
 const ICO_EDIT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 3l4 4L8 20l-5 1 1-5z"/></svg>';
 const ICO_DEL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>';
+const ICO_STAR = '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"><polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.7 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/></svg>';
 
 const NAV_ICONS = {
   order: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="20" r="1.5"/><circle cx="17" cy="20" r="1.5"/><path d="M3 4h2l2.4 11h11l2-8H6.2"/></svg>',
@@ -621,27 +630,37 @@ const codeFmt = c => {
 };
 const initials = name => String(name || 'U').trim().split(/\s+/).slice(0,2).map(w => w[0] || '').join('').toUpperCase() || 'U';
 
-/* ===== DEFAULT FIREBASE CONFIG (Isi URL di sini atau lewat Profil Admin -> Atur Koneksi Firebase) ===== */
+/* ===== DEFAULT FIREBASE CONFIG (Terhubung ke Firebase Cloud SMKN 2 Makassar) ===== */
 const DEFAULT_FIREBASE = {
-  dbUrl: '',      // Contoh: https://ambilatk-skada-default-rtdb.asia-southeast1.firebasedatabase.app
-  authToken: ''   // Opsional: database secret / auth token bila rules memerlukan auth
+  dbUrl: 'https://ambilatk-skada-default-rtdb.asia-southeast1.firebasedatabase.app',
+  authToken: ''
 };
 
 function defaultUsers(){
   return [
     {
+        "name": "Kepala Sekolah SMKN 2 Makassar",
+        "nip": "",
+        "role": "Kepala Sekolah",
+        "locked": false,
+        "admin": false,
+        "kepsek": true
+    },
+    {
         "name": "Indar Jaya, S.Pd.",
         "nip": "",
-        "role": "Admin / Sarpras",
+        "role": "Wakasek Sarana dan Prasarana",
         "locked": false,
-        "admin": true
+        "admin": true,
+        "kepsek": false
     },
     {
         "name": "Aan Kurniawan, S.Pd., M.Ars.",
         "nip": "",
         "role": "Guru Arsitektur",
         "locked": false,
-        "admin": false
+        "admin": false,
+        "kepsek": false
     },
     {
         "name": "A. Sumarling",
@@ -803,7 +822,10 @@ if (!S.teachers || S.teachers.length <= 2) {
   const has = new Set((S.teachers || []).map(t => t.name.toLowerCase()));
   defaultUsers().forEach(u => { if (!has.has(u.name.toLowerCase())) S.teachers.push(u); });
 }
-if (!S.fb) S.fb = {dbUrl: DEFAULT_FIREBASE.dbUrl, authToken: DEFAULT_FIREBASE.authToken};
+if (!S.fb || !String(S.fb.dbUrl || '').trim()) {
+  S.fb = {dbUrl: DEFAULT_FIREBASE.dbUrl, authToken: DEFAULT_FIREBASE.authToken};
+  S.cloudSynced = false;
+}
 if (!S.orderFilter) S.orderFilter = 'menunggu';
 if (!S.manageFilter) S.manageFilter = 'semua';
 if (!S.stockFilter) S.stockFilter = 'semua';
@@ -886,17 +908,21 @@ async function fbPull(silent){
     fbOnline = true;
     fbLastSync = Date.now();
     if (!data) {
+      S.cloudSynced = true;
       await fbPush();
       return true;
     }
-    if (data.updatedAt && data.updatedAt > (S.updatedAt || 0)) {
+    if (!S.cloudSynced || (data.updatedAt && data.updatedAt > (S.updatedAt || 0))) {
       if (Array.isArray(data.items) && data.items.length) S.items = data.items;
       if (Array.isArray(data.teachers) && data.teachers.length) S.teachers = data.teachers;
       if (Array.isArray(data.orders)) S.orders = data.orders;
       if (Array.isArray(data.incoming)) S.incoming = data.incoming;
-      S.updatedAt = data.updatedAt;
+      S.updatedAt = data.updatedAt || Date.now();
+      S.cloudSynced = true;
       saveLocal();
       if (S.session) renderCurrent();
+    } else {
+      S.cloudSynced = true;
     }
     return true;
   } catch(e) {
@@ -1202,19 +1228,19 @@ function openItem(code){
       renderCurrent();
       toast('Stok ' + codeFmt(x.code) + ' → ' + v + ' ' + x.unit);
     };
-    $('chPhoto').onclick = () => pickPhoto(data => {
+    $('chPhoto').onclick = () => pickPhoto((data, kb) => {
       x.photo = data;
       closeSheet();
       save(true);
       renderCurrent();
-      toast('Foto produk diperbarui');
+      toast('Foto produk terkompres (' + kb + ' KB) & tersimpan ke Cloud');
     });
   } else {
     $('addOne').onclick = () => { addCart(code); closeSheet(); };
   }
 }
 
-/* ===== PHOTO PICKER ===== */
+/* ===== PHOTO PICKER (AUTO MINI COMPRESS FOR CLOUD) ===== */
 let photoCb = null;
 function pickPhoto(cb){ photoCb = cb; $('fileInput').click(); }
 $('fileInput').onchange = e => {
@@ -1224,12 +1250,14 @@ $('fileInput').onchange = e => {
   const img = new Image(), url = URL.createObjectURL(f);
   img.onload = () => {
     const c = document.createElement('canvas');
-    const sc = Math.min(1, 640 / Math.max(img.width, img.height));
-    c.width = Math.round(img.width * sc);
-    c.height = Math.round(img.height * sc);
+    const sc = Math.min(1, 320 / Math.max(img.width, img.height));
+    c.width = Math.max(1, Math.round(img.width * sc));
+    c.height = Math.max(1, Math.round(img.height * sc));
     c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
     URL.revokeObjectURL(url);
-    photoCb(c.toDataURL('image/jpeg', 0.75));
+    const dataUrl = c.toDataURL('image/jpeg', 0.52);
+    const kb = Math.max(1, Math.round((dataUrl.length * 0.75) / 1024));
+    photoCb(dataUrl, kb);
   };
   img.src = url;
 };
@@ -1695,7 +1723,7 @@ function renderProfile(){
     `}
 
     <button class="logout" id="doLogout">Logout</button>
-    <div style="text-align:center;color:var(--cap);font-size:11px;margin-top:12px">AmbilATK-Skada v1.0 • Aan Kurniawan, S.Pd., M.Ars.</div>
+    <div style="text-align:center;color:var(--cap);font-size:11px;margin-top:12px">AmbilATK-Skada v1.0.2 • Aan Kurniawan, S.Pd., M.Ars.</div>
   `;
 
   const um = $('uManage'); if (um) um.onclick = () => page('Manage');
@@ -1769,13 +1797,14 @@ function renderManage(){
   const filtered = S.teachers.filter(t => f === 'semua' ? true : (f === 'admin' ? !!t.admin : !t.admin));
   const rows = filtered.map(t => {
     const idx = S.teachers.indexOf(t);
-    const meta = (t.nip ? 'NIP ' + t.nip.slice(0,10) : (t.role || (t.admin ? 'Tata Usaha' : 'Guru'))) + (t.locked ? ' • Terkunci' : '');
+    const meta = (t.nip ? 'NIP ' + t.nip : (t.role || (t.admin ? 'Wakasek Sarpras' : 'Guru'))) + (t.locked ? ' • Terkunci' : '');
     return `<div class="trow" data-tsearch="${esc((t.name + ' ' + (t.nip || '') + ' ' + (t.role || '')).toLowerCase())}">
       <div class="ava sm">${esc(initials(t.name))}</div>
       <div class="tinfo">
-        <div class="tname">${esc(t.name)}</div>
+        <div class="tname">${esc(t.name)}${t.kepsek ? '<span class="kbadge">★ Kepsek</span>' : ''}</div>
         <div class="tmeta">${esc(meta)}</div>
       </div>
+      <button class="smallbtn star ${t.kepsek ? 'on' : ''}" data-kepsek="${idx}" title="Tandai Kepala Sekolah" aria-label="Kepala Sekolah">${ICO_STAR}</button>
       <button class="rolepill ${t.admin ? 'adm' : ''}" data-role="${idx}" title="Ketuk untuk ubah role">${t.admin ? 'ADMIN' : 'GURU'}</button>
       <button class="smallbtn ${t.locked ? 'locked' : ''}" data-lock="${idx}" aria-label="Kunci">${ICO_LOCK}</button>
       <button class="smallbtn" data-tedit="${idx}" aria-label="Edit">${ICO_EDIT}</button>
@@ -1794,7 +1823,7 @@ function renderManage(){
       <input id="tSearch" placeholder="Cari nama atau NIP...">
     </div>
     <div id="tRows">${rows || '<div class="empty">Tidak ada pengguna.</div>'}</div>
-    <div class="infobox warm">Ketuk tombol <b>ADMIN / GURU</b> untuk mengubah peran pengguna secara langsung.</div>
+    <div class="infobox warm">Ketuk ikon <b>★</b> untuk menetapkan <b>Kepala Sekolah</b> (otomatis masuk TTD &amp; NIP Laporan PDF), dan ketuk <b>ADMIN / GURU</b> untuk mengatur peran.</div>
     <button class="primary" id="openAddUser">+ Tambah Pengguna</button>
   `;
 
@@ -1809,6 +1838,18 @@ function renderManage(){
       r.style.display = r.dataset.tsearch.includes(q) ? 'flex' : 'none';
     });
   };
+
+  // Toggle Kepala Sekolah (bintang)
+  $('managePage').querySelectorAll('[data-kepsek]').forEach(b => b.onclick = () => {
+    const t = S.teachers[+b.dataset.kepsek];
+    if (!t) return;
+    const willBe = !t.kepsek;
+    S.teachers.forEach(x => x.kepsek = false);
+    t.kepsek = willBe;
+    save(true);
+    renderManage();
+    toast(willBe ? `★ ${t.name} ditetapkan sebagai Kepala Sekolah (TTD PDF)` : 'Penanda Kepala Sekolah dilepas');
+  });
 
   // Toggle Role Admin <-> Guru
   $('managePage').querySelectorAll('[data-role]').forEach(b => b.onclick = () => {
@@ -1848,13 +1889,14 @@ function renderManage(){
   $('managePage').querySelectorAll('[data-tedit]').forEach(b => b.onclick = () => {
     const t = S.teachers[+b.dataset.tedit];
     let roleIsAdmin = !!t.admin;
+    let isKepsek = !!t.kepsek;
     const drawEdit = () => {
       openSheet(`
         <h2>Edit Pengguna</h2>
         <label for="eName">Nama lengkap</label>
         <input class="inp" id="eName" value="${esc(t.name)}">
-        <label for="eNip">NIP (opsional)</label>
-        <input class="inp" id="eNip" value="${esc(t.nip || '')}">
+        <label for="eNip">NIP</label>
+        <input class="inp" id="eNip" placeholder="Contoh: 19750101 200003 1 002" value="${esc(t.nip || '')}">
         <label for="eRole">Jabatan / Mapel</label>
         <input class="inp" id="eRole" value="${esc(t.role || '')}">
         <label>Peran Akun</label>
@@ -1862,11 +1904,16 @@ function renderManage(){
           <button type="button" id="erGuru" class="${!roleIsAdmin ? 'on' : ''}">Guru</button>
           <button type="button" id="erAdm" class="${roleIsAdmin ? 'on' : ''}">Admin</button>
         </div>
+        <button type="button" id="erKepsek" class="menurow" style="margin-top:10px;border-color:${isKepsek ? '#F59E0B' : 'var(--line)'};background:${isKepsek ? '#FFFBEB' : '#fff'}">
+          <span class="mico" style="background:${isKepsek ? '#FEF3C7' : 'var(--sky)'};color:${isKepsek ? '#B45309' : 'var(--mut)'}">${ICO_STAR}</span>
+          <span>${isKepsek ? '★ Ditandai sebagai Kepala Sekolah' : 'Tandai sebagai Kepala Sekolah (TTD PDF)'}</span>
+        </button>
         <button class="primary" id="eSave">Simpan</button>
         <button class="ghost" onclick="closeSheet()">Batal</button>
       `);
       $('erGuru').onclick = () => { roleIsAdmin = false; drawEdit(); };
       $('erAdm').onclick = () => { roleIsAdmin = true; drawEdit(); };
+      $('erKepsek').onclick = () => { isKepsek = !isKepsek; drawEdit(); };
       $('eSave').onclick = () => {
         if (t.admin && !roleIsAdmin && S.teachers.filter(x => x.admin).length <= 1) {
           toast('Minimal harus ada 1 akun Admin'); return;
@@ -1875,6 +1922,8 @@ function renderManage(){
         t.nip = $('eNip').value.trim();
         t.role = $('eRole').value.trim();
         t.admin = roleIsAdmin;
+        if (isKepsek) S.teachers.forEach(x => x.kepsek = false);
+        t.kepsek = isKepsek;
         save(true);
         closeSheet();
         renderManage();
@@ -2082,33 +2131,67 @@ function renderReport(){
       </div>`;
     }
 
+    const periodFull = rep.from || rep.to
+      ? `${rep.from ? fmtDateID(rep.from) : 'Awal'} sampai dengan ${rep.to ? fmtDateID(rep.to) : printDate}`
+      : 'Semua Periode';
+    const kepsekUser = S.teachers.find(t => t.kepsek);
+    const kepsekName = kepsekUser ? kepsekUser.name : '( ........................................ )';
+    const kepsekNip = (kepsekUser && kepsekUser.nip) ? kepsekUser.nip : '........................................';
+    const adminUser = userObj(S.session.name) || S.teachers.find(t => t.admin);
+    const adminName = adminUser ? adminUser.name : S.session.name;
+    const adminNip = (adminUser && adminUser.nip) ? adminUser.nip : '........................................';
+    const approvedText = (ordInRange.length > 0 && approvedOrd.length === ordInRange.length)
+      ? `tercatat <b>${ordInRange.length} total order</b> dan seluruhnya telah disetujui`
+      : `tercatat <b>${ordInRange.length} total order</b> dengan <b>${approvedOrd.length} order telah disetujui</b>`;
+
+    const signBlock = `
+      <div class="p-sign">
+        <div>
+          Mengetahui,<br>Kepala Sekolah SMK Negeri 2 Makassar
+          <div class="sp"></div>
+          <b>${esc(kepsekName)}</b><br>NIP. ${esc(kepsekNip)}
+        </div>
+        <div>
+          Makassar, ${printDate}<br>Wakasek Sarana dan Prasarana<br><span style="font-size:8.5pt">selaku Admin atas nama Sarana dan Prasarana</span>
+          <div class="sp"></div>
+          <b>${esc(adminName)}</b><br>NIP. ${esc(adminNip)}
+        </div>
+      </div>`;
+
     $('printArea').innerHTML = `
+      <div class="p-cover">
+        <div class="p-kop">
+          <img src="kop_smkn2.png" class="p-kop-img" alt="Kop Surat SMK Negeri 2 Makassar">
+        </div>
+        <div class="p-cover-title">
+          <h2>Surat Pengantar Laporan Rekapitulasi &amp; Stok Bahan ATK</h2>
+          <p>Periode: <b>${periodFull}</b></p>
+        </div>
+        <p class="salam">Assalamualaikum warahmatullahi wabarakatuh.</p>
+        <p class="body">Puji syukur ke hadirat Allah SWT, atas rahmat dan karunia-Nya Laporan Rekapitulasi dan Stok Bahan ATK SMK Negeri 2 Makassar periode <b>${periodFull}</b> ini dapat disusun dengan baik.</p>
+        <p class="body">Laporan ini disusun sebagai bentuk pertanggungjawaban pengelolaan bahan ATK di lingkungan SMK Negeri 2 Makassar, sekaligus sebagai bahan evaluasi dan perencanaan pengadaan pada periode berikutnya. Di dalamnya termuat rekapitulasi orderan ATK dari guru dan tenaga kependidikan, data barang masuk, serta daftar bahan yang stoknya menipis dan habis sehingga memerlukan tindak lanjut pengadaan.</p>
+        <p class="body">Selama periode laporan, ${approvedText}, dengan <b>${totalInQty.toLocaleString('id-ID')} unit barang masuk</b>. Adapun bahan yang stoknya menipis dan habis tercatat sebanyak <b>${lowItems.length} bahan</b>. Data tersebut diharapkan dapat menjadi dasar pengambilan keputusan agar kebutuhan pembelajaran dan layanan administrasi sekolah tetap terpenuhi secara tertib, transparan, dan akuntabel.</p>
+        <p class="body">Kami menyadari laporan ini masih jauh dari sempurna. Oleh karena itu, saran dan masukan yang membangun sangat kami harapkan demi perbaikan pengelolaan sarana dan prasarana sekolah ke depan.</p>
+        <p class="body">Demikian laporan ini kami sampaikan. Atas perhatian dan kerja sama semua pihak, kami ucapkan terima kasih.</p>
+        <p class="salam">Wassalamualaikum warahmatullahi wabarakatuh.</p>
+        ${signBlock}
+      </div>
+
       <div class="p-kop">
         <img src="kop_smkn2.png" class="p-kop-img" alt="Kop Surat SMK Negeri 2 Makassar">
       </div>
       <div class="p-title">
-        <h2>Laporan Rekapitulasi &amp; Stok Bahan ATK</h2>
+        <h2>Lampiran Laporan Rekapitulasi &amp; Stok Bahan ATK</h2>
         <p>Periode: <b>${periodText}</b> &nbsp;|&nbsp; Dicetak: ${printDate}</p>
       </div>
       <div class="p-kpis">
         <div class="p-kpi"><b>${ordInRange.length}</b><span>Total Order</span></div>
         <div class="p-kpi"><b>${approvedOrd.length}</b><span>Order Disetujui</span></div>
-        <div class="p-kpi"><b>${totalInQty}</b><span>Unit Barang Masuk</span></div>
+        <div class="p-kpi"><b>${totalInQty.toLocaleString('id-ID')}</b><span>Unit Barang Masuk</span></div>
         <div class="p-kpi"><b>${lowItems.length}</b><span>Bahan Menipis/Habis</span></div>
       </div>
       ${sections}
-      <div class="p-sign">
-        <div>
-          Mengetahui,<br>Wakasek Sarana &amp; Prasarana / Kepala Sekolah
-          <div class="sp"></div>
-          <b>( ........................................ )</b><br>NIP. ........................................
-        </div>
-        <div>
-          Makassar, ${printDate}<br>Petugas Sarpras / Admin ATK
-          <div class="sp"></div>
-          <b>${esc(S.session.name)}</b><br>UPT SMKN 2 Makassar
-        </div>
-      </div>
+      ${signBlock}
     `;
 
     const job = `Laporan-ATK-SMKN2-${rep.from || 'semua'}-sd-${rep.to || 'sekarang'}`;
@@ -2164,8 +2247,9 @@ function submitLogin(){
     S.session = {name: t.name, role:'guru'};
   }
   $('loginPass').value = '';
-  save(true);
+  saveLocal();
   show('app');
+  fbPull(true);
   toast('Selamat datang, ' + S.session.name);
 }
 
@@ -2186,9 +2270,10 @@ $('doLogin').onclick = submitLogin;
 $('headerBack').onclick = () => page('Profile');
 $('headerSync').onclick = () => { if (isAdmin()) openFirebaseConfig(); else if (fbEndpoint()) fbPull(false); };
 
-// Auto-sync Firebase saat buka & berkala tiap 15 detik
+// Auto-sync Firebase Cloud saat buka, kembali ke aplikasi, & berkala tiap 8 detik
 fbPull(true);
-setInterval(() => { if (fbEndpoint() && !document.hidden) fbPull(true); }, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && fbEndpoint()) fbPull(true); });
+setInterval(() => { if (fbEndpoint() && !document.hidden) fbPull(true); }, 8000);
 
 setTimeout(() => {
   $('splash').className = 'hide';
