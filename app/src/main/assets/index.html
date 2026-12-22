@@ -1126,9 +1126,11 @@ function renderList(){
   $('clearSearch').className = 'clearbtn' + (S.query ? ' show' : '');
 
   let avail = isAdmin() ? S.items.slice() : S.items.filter(x => x.stock > 0);
-  if (S.stockFilter === 'tersedia') avail = avail.filter(x => x.stock > 0);
-  else if (S.stockFilter === 'menipis') avail = avail.filter(x => x.stock > 0 && x.stock <= 5);
-  else if (S.stockFilter === 'habis' && isAdmin()) avail = avail.filter(x => x.stock <= 0);
+  if (isAdmin()){
+    if (S.stockFilter === 'tersedia') avail = avail.filter(x => x.stock > 0);
+    else if (S.stockFilter === 'menipis') avail = avail.filter(x => x.stock > 0 && x.stock <= 5);
+    else if (S.stockFilter === 'habis') avail = avail.filter(x => x.stock <= 0);
+  }
 
   const q = (S.query || '').trim().toLowerCase();
   const rows = avail.filter(x =>
@@ -1136,17 +1138,20 @@ function renderList(){
     (!q || (x.code + ' ' + codeFmt(x.code) + ' ' + x.name).toLowerCase().includes(q))
   );
   if (S.sortBy === 'nama') rows.sort((a,b) => a.name.localeCompare(b.name));
-  else if (S.sortBy === 'stok_desc') rows.sort((a,b) => b.stock - a.stock);
-  else if (S.sortBy === 'stok_asc') rows.sort((a,b) => a.stock - b.stock);
+  else if (isAdmin() && S.sortBy === 'stok_desc') rows.sort((a,b) => b.stock - a.stock);
+  else if (isAdmin() && S.sortBy === 'stok_asc') rows.sort((a,b) => a.stock - b.stock);
 
   $('list').innerHTML = rows.length
     ? rows.map(x => {
         const qty = S.cart[x.code] || 0;
+        const subInfo = isAdmin()
+          ? `<b>${codeFmt(x.code)}</b> • Stok ${x.stock} ${esc(x.unit)}`
+          : `<b>${codeFmt(x.code)}</b> • Satuan ${esc(x.unit)} • <span style="color:var(--green);font-weight:700">Tersedia</span>`;
         return `<div class="item ${qty ? 'in-cart' : ''}" data-open="${x.code}">
           ${thumb(x)}
           <span class="meta">
             <span class="iname">${esc(x.name)}</span>
-            <span class="icode"><b>${codeFmt(x.code)}</b> • Stok ${x.stock} ${esc(x.unit)}</span>
+            <span class="icode">${subInfo}</span>
           </span>
           ${isAdmin()
             ? `<button class="addbtn" data-open="${x.code}" aria-label="Ubah stok">${ICO_EDIT}</button>`
@@ -1174,7 +1179,7 @@ function addCart(code){
   const x = item(code);
   if (!x || x.stock <= 0) return;
   const cur = S.cart[code] || 0;
-  if (cur >= x.stock) { toast('Maksimal sesuai stok tersedia (' + x.stock + ')'); return; }
+  if (cur >= x.stock) { toast(isAdmin() ? ('Maksimal sesuai stok tersedia (' + x.stock + ')') : 'Jumlah melebihi persediaan yang tersedia saat ini'); return; }
   S.cart[code] = cur + 1;
   renderList();
   saveLocal();
@@ -1198,7 +1203,9 @@ function openItem(code){
   openSheet(`
     ${thumb(x, true)}
     <h2>${esc(x.name)}</h2>
-    <p class="sdesc">${codeFmt(x.code)} • Stok <b>${x.stock} ${esc(x.unit)}</b> • ${category(x.name)}</p>
+    <p class="sdesc">${isAdmin()
+      ? `${codeFmt(x.code)} • Stok <b>${x.stock} ${esc(x.unit)}</b> • ${category(x.name)}`
+      : `${codeFmt(x.code)} • Satuan <b>${esc(x.unit)}</b> • ${category(x.name)} • <span style="color:var(--green);font-weight:700">Tersedia</span>`}</p>
     ${isAdmin() ? `
       <button class="menurow" id="chPhoto">
         <span class="mico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3"/></svg></span>
@@ -1264,16 +1271,15 @@ $('fileInput').onchange = e => {
 
 /* ===== POPUP: FILTER & URUTKAN ATK ===== */
 $('filterBtn').onclick = () => {
-  const sfOpts = isAdmin()
-    ? [['semua','Semua Stok'],['tersedia','Tersedia (>0)'],['menipis','Menipis (≤5)'],['habis','Habis (0)']]
-    : [['semua','Semua Tersedia'],['menipis','Stok Menipis (≤5)']];
-  const sortOpts = [['kode','Kode ATK'],['nama','Nama A–Z'],['stok_desc','Stok Terbanyak'],['stok_asc','Stok Terendah']];
+  const sfOpts = [['semua','Semua Stok'],['tersedia','Tersedia (>0)'],['menipis','Menipis (≤5)'],['habis','Habis (0)']];
+  const sortOpts = isAdmin()
+    ? [['kode','Kode ATK'],['nama','Nama A–Z'],['stok_desc','Stok Terbanyak'],['stok_asc','Stok Terendah']]
+    : [['kode','Kode ATK'],['nama','Nama A–Z']];
   openSheet(`
     <h2>Filter &amp; Urutkan ATK</h2>
     <label>Kategori</label>
     <div class="chips" style="margin-top:6px">${CATS.map(c => `<button class="chip ${S.category === c ? 'on' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
-    <label>Kondisi Stok</label>
-    <div class="chips" style="margin-top:6px">${sfOpts.map(([k,v]) => `<button class="chip ${S.stockFilter === k ? 'on' : ''}" data-sf="${k}">${v}</button>`).join('')}</div>
+    ${isAdmin() ? `<label>Kondisi Stok</label><div class="chips" style="margin-top:6px">${sfOpts.map(([k,v]) => `<button class="chip ${S.stockFilter === k ? 'on' : ''}" data-sf="${k}">${v}</button>`).join('')}</div>` : ''}
     <label>Urutkan</label>
     <div class="chips" style="margin-top:6px">${sortOpts.map(([k,v]) => `<button class="chip ${S.sortBy === k ? 'on' : ''}" data-sb="${k}">${v}</button>`).join('')}</div>
     <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px">
@@ -1303,7 +1309,7 @@ function openCart(){
     return `<div class="cartline">
       <span class="meta">
         <b>${codeFmt(x.code)} ${esc(x.name)}</b>
-        <small>Stok ${x.stock} ${esc(x.unit)}</small>
+        <small>${isAdmin() ? `Stok ${x.stock} ${esc(x.unit)}` : `Satuan: ${esc(x.unit)}`}</small>
       </span>
       <span class="stepper">
         <button data-dec="${c}">−</button>
@@ -1723,7 +1729,7 @@ function renderProfile(){
     `}
 
     <button class="logout" id="doLogout">Logout</button>
-    <div style="text-align:center;color:var(--cap);font-size:11px;margin-top:12px">AmbilATK-Skada v1.0.2 • Aan Kurniawan, S.Pd., M.Ars.</div>
+    <div style="text-align:center;color:var(--cap);font-size:11px;margin-top:12px">AmbilATK-Skada v1.0.3 • Aan Kurniawan, S.Pd., M.Ars.</div>
   `;
 
   const um = $('uManage'); if (um) um.onclick = () => page('Manage');
